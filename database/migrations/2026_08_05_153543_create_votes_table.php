@@ -13,9 +13,9 @@ return new class extends Migration
 {
     Schema::create('votes', function (Blueprint $table) {
         $table->id();
-        $table->foreignId('candidate_id')->constrained('candidates')->cascadeOnDelete();
-        $table->foreignId('periode_id')->constrained('periodes')->cascadeOnDelete();
-        $table->foreignId('kategori_id')->constrained('kategoris')->cascadeOnDelete();
+        $table->foreignId('candidate_id')->constrained('candidates')->restrictOnDelete();
+        $table->foreignId('periode_id')->constrained('periodes')->restrictOnDelete();
+        $table->foreignId('kategori_id')->constrained('kategoris')->restrictOnDelete();
         // Tidak ada foreign key ke tabel voters untuk menjaga kerahasiaan suara
         $table->timestamps();
     });

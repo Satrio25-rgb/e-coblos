@@ -23,3 +23,13 @@ Tabel `votes` hanya menyimpan `candidate_id`, `periode_id`, dan `kategori_id`. I
 ## Contoh
 
 Admin KPU login admin menggunakan `admin@kampus.ac.id`. Jika orang yang sama terdaftar sebagai voter, ia masuk voting secara terpisah menggunakan NIM `20260001` dan password voter, setelah terdaftar aktif pada DPT periode tersebut.
+
+## Related Documents
+
+- [[06-Database-Design]]
+- [[09-Security-ERD]]
+- [[13-Authentication-Architecture]]
+- [[16-DPT-Design]]
+- [[17-Voting-Security-Audit]]
+- [[00-Overview]]
+

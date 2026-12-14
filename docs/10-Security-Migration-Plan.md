@@ -264,3 +264,14 @@ Sebelum mengaktifkan security layer pada aplikasi, perlu dilakukan secara terpis
 4. Terapkan middleware/policy berdasarkan permission.
 5. Tambahkan listener untuk audit log, login history, approval workflow, dan period lock.
 6. Uji concurrency voting, foreign key, retensi audit, dan separation of duties.
+
+## Related Documents
+
+- [[06-Database-Design]]
+- [[08-Security-Design]]
+- [[09-Security-ERD]]
+- [[11-RBAC-Implementation]]
+- [[12-Audit-Log-Implementation]]
+- [[13-Authentication-Architecture]]
+- [[00-Overview]]
+

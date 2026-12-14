@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\Voter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -25,6 +26,25 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_super_admin_can_login_with_seeded_credentials(): void
+    {
+        $superAdmin = User::query()->where('email', 'sa@unusida.ac.id')->firstOrFail();
+
+        $this->assertSame('super_admin', $superAdmin->role);
+        $this->assertTrue(Hash::check('password123', $superAdmin->password));
+        $this->assertStringStartsWith('$2y$', $superAdmin->password);
+
+        $response = $this->post('/admin/login', [
+            'email' => $superAdmin->email,
+            'password' => 'password123',
+        ]);
+
+        $this->assertAuthenticated('web');
+        $response->assertRedirect(route('admin.dashboard'));
+
+        $this->get(route('admin.dashboard'))->assertOk();
+    }
+
     public function test_admin_can_authenticate_using_the_admin_login_screen(): void
     {
         $admin = User::factory()->create([
@@ -39,6 +59,27 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated('web');
         $response->assertRedirect(route('admin.dashboard'));
+
+        $this->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_admin_can_login_and_access_dashboard_even_when_voter_session_was_active(): void
+    {
+        $voter = Voter::query()->where('nim', '202612345')->firstOrFail();
+        $superAdmin = User::query()->where('email', 'sa@unusida.ac.id')->firstOrFail();
+
+        $this->actingAs($voter, 'voter')->get('/admin/login')->assertOk();
+
+        $response = $this->actingAs($voter, 'voter')->post('/admin/login', [
+            'email' => $superAdmin->email,
+            'password' => 'password123',
+        ]);
+
+        $this->assertAuthenticated('web');
+        $this->assertGuest('voter');
+        $response->assertRedirect(route('admin.dashboard'));
+
+        $this->get(route('admin.dashboard'))->assertOk();
     }
 
     public function test_authenticated_admin_is_redirected_from_admin_login_to_admin_dashboard(): void

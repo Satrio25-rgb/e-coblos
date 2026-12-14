@@ -1,166 +1,170 @@
-import { useState } from 'react';
-import ApplicationLogo from '@/Components/ApplicationLogo';
-import Dropdown from '@/Components/Dropdown';
-import NavLink from '@/Components/NavLink';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
-import { Link } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import Navbar from '@/Components/Navbar';
+import Sidebar from '@/Components/Sidebar';
+import {
+    LayoutDashboard,
+    Vote,
+    Calendar,
+    Users,
+    UserCheck,
+    ShieldAlert,
+    BarChart3,
+    Award,
+} from 'lucide-react';
+
+const roleNames = {
+    super_admin: 'Super Admin',
+    admin_kpu: 'Admin KPU',
+    saksi: 'Saksi',
+    bawaslu: 'Bawaslu',
+    voter: 'Pemilih',
+};
 
 export default function Authenticated({ user, header, children }) {
-    const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
-    const logoutRoute = route().current('admin.*') ? 'admin.logout' : 'logout';
-    const isSuperAdmin = route().current('admin.*') && user.role === 'super_admin';
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const page = usePage();
+    const current = page.url;
+    const isAdmin = current.startsWith('/admin');
+    const role = user?.role ?? user?.role_name ?? user?.effective_role;
+    const isSuperAdmin = role === 'super_admin';
+    const sidebarRoleLabel = role === 'super_admin' ? 'Administrator' : roleNames[role] ?? 'Administrator';
+    const can = (permission) => isSuperAdmin || (user?.permissions ?? []).includes(permission);
+
+    const items = useMemo(() => {
+        if (!isAdmin) {
+            return [
+                {
+                    label: 'Dashboard',
+                    href: route('dashboard'),
+                    icon: LayoutDashboard,
+                    active: current === '/dashboard',
+                },
+                {
+                    label: 'Surat Suara',
+                    href: route('pemilihan.index'),
+                    icon: Vote,
+                    active: current.startsWith('/pemilihan'),
+                },
+            ];
+        }
+
+        const base = [
+            {
+                label: 'Dashboard',
+                href: route('admin.dashboard'),
+                icon: LayoutDashboard,
+                active: current === '/admin/dashboard',
+            },
+        ];
+
+        if (isSuperAdmin && can('manage_period')) {
+            base.push({
+                label: 'Kelola Pemira',
+                href: route('admin.periods.index'),
+                icon: Calendar,
+                active: current.startsWith('/admin/periods'),
+            });
+        }
+
+        if (can('manage_candidate')) {
+            base.push({
+                label: 'Kelola Kandidat',
+                href: route('admin.candidates.index'),
+                icon: Vote,
+                active: current.startsWith('/admin/candidates'),
+            });
+        }
+
+        if (can('manage_voter')) {
+            base.push({
+                label: 'Manajemen DPT',
+                href: route('admin.dpt.index'),
+                icon: Users,
+                active: current.startsWith('/admin/dpt'),
+            });
+        }
+
+        if (can('manage_user')) {
+            base.push({
+                label: 'Kelola Panitia',
+                href: route('admin.users.index'),
+                icon: UserCheck,
+                active: current.startsWith('/admin/users'),
+            });
+        }
+
+        if (can('view_audit_log')) {
+            base.push({
+                label: 'Audit Log',
+                href: route('admin.audit-logs.index'),
+                icon: ShieldAlert,
+                active: current.startsWith('/admin/audit-logs'),
+            });
+        }
+
+        if (can('view_monitoring')) {
+            base.push({
+                label: 'Monitoring',
+                href: route('admin.monitoring.index'),
+                icon: BarChart3,
+                active: current.startsWith('/admin/monitoring'),
+            });
+            base.push({
+                label: 'Hasil',
+                href: route('admin.results.index'),
+                icon: Award,
+                active: current.startsWith('/admin/results'),
+            });
+        }
+
+        return base;
+    }, [isAdmin, isSuperAdmin, current, user]);
 
     return (
-        <div className="min-h-screen bg-gray-100">
-            <nav className="bg-white border-b border-gray-100">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between h-16">
-                        <div className="flex">
-                            <div className="shrink-0 flex items-center">
-                                <Link href="/">
-                                    <ApplicationLogo className="block h-9 w-auto fill-current text-gray-800" />
-                                </Link>
-                            </div>
+        <div className="h-screen overflow-hidden bg-canvas font-sans text-slate-800">
+            <Head title={typeof header === 'string' ? header : 'E-Coblos'} />
 
-                            <div className="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                                <NavLink
-                                    href={route().current('admin.*') ? route('admin.dashboard') : route('dashboard')}
-                                    active={route().current('admin.*') ? route().current('admin.dashboard') : route().current('dashboard')}
-                                >
-                                    Dashboard
-                                </NavLink>
-                                {route().current('admin.*') && (
-                                    <NavLink href={route('admin.results.index')} active={route().current('admin.results.*')}>
-                                        Hasil Pemira
-                                    </NavLink>
-                                )}
-                                {isSuperAdmin && (
-                                    <>
-                                        <NavLink href={route('admin.users.index')} active={route().current('admin.users.*')}>
-                                            Pengguna
-                                        </NavLink>
-                                        <NavLink href={route('admin.dpt.index')} active={route().current('admin.dpt.*')}>
-                                            DPT
-                                        </NavLink>
-                                        <NavLink href={route('admin.periods.index')} active={route().current('admin.periods.*')}>
-                                            Periode Pemira
-                                        </NavLink>
-                                    </>
-                                )}
+            {/* Top Compact Navbar */}
+            <Navbar
+                user={user}
+                onMenuClick={() => setMobileOpen(true)}
+                links={
+                    isAdmin
+                        ? []
+                        : [
+                              { label: 'Beranda', href: '/' },
+                              { label: 'Hasil Pemira', href: route('public.results.index') },
+                          ]
+                }
+            />
+
+            {/* Layout Body: Sidebar + Main Content */}
+            <div className="h-full pt-14">
+                <Sidebar
+                    items={items}
+                    user={user}
+                    roleLabel={sidebarRoleLabel}
+                    mobile={mobileOpen}
+                    onClose={() => setMobileOpen(false)}
+                />
+
+                <div className="h-full min-w-0 overflow-y-auto border-l border-slate-200/80 lg:ml-72">
+                    {header && (
+                        <div className="border-b border-slate-200/80 bg-white px-4 py-3.5 sm:px-6 lg:px-8">
+                            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+                                <div>{header}</div>
                             </div>
                         </div>
+                    )}
 
-                        <div className="hidden sm:flex sm:items-center sm:ms-6">
-                            <div className="ms-3 relative">
-                                <Dropdown>
-                                    <Dropdown.Trigger>
-                                        <span className="inline-flex rounded-md">
-                                            <button
-                                                type="button"
-                                                className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150"
-                                            >
-                                                {user.name}
+                    <main className="flex-1">{children}</main>
 
-                                                <svg
-                                                    className="ms-2 -me-0.5 h-4 w-4"
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    viewBox="0 0 20 20"
-                                                    fill="currentColor"
-                                                >
-                                                    <path
-                                                        fillRule="evenodd"
-                                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                                        clipRule="evenodd"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        </span>
-                                    </Dropdown.Trigger>
-
-                                    <Dropdown.Content>
-                                        <Dropdown.Link href={route('profile.edit')}>Profile</Dropdown.Link>
-                                        <Dropdown.Link href={route(logoutRoute)} method="post" as="button">
-                                            Log Out
-                                        </Dropdown.Link>
-                                    </Dropdown.Content>
-                                </Dropdown>
-                            </div>
-                        </div>
-
-                        <div className="-me-2 flex items-center sm:hidden">
-                            <button
-                                onClick={() => setShowingNavigationDropdown((previousState) => !previousState)}
-                                className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out"
-                            >
-                                <svg className="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path
-                                        className={!showingNavigationDropdown ? 'inline-flex' : 'hidden'}
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M4 6h16M4 12h16M4 18h16"
-                                    />
-                                    <path
-                                        className={showingNavigationDropdown ? 'inline-flex' : 'hidden'}
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
+                    <footer className="border-t border-slate-200/60 bg-white/50 py-4 px-4 text-center text-xs text-slate-400">
+                        E-Coblos UNUSIDA • Pemilihan Umum Raya Kampus yang Aman & Transparan
+                    </footer>
                 </div>
-
-                <div className={(showingNavigationDropdown ? 'block' : 'hidden') + ' sm:hidden'}>
-                    <div className="pt-2 pb-3 space-y-1">
-                        <ResponsiveNavLink
-                            href={route().current('admin.*') ? route('admin.dashboard') : route('dashboard')}
-                            active={route().current('admin.*') ? route().current('admin.dashboard') : route().current('dashboard')}
-                        >
-                            Dashboard
-                        </ResponsiveNavLink>
-                        {route().current('admin.*') && (
-                            <ResponsiveNavLink href={route('admin.results.index')} active={route().current('admin.results.*')}>
-                                Hasil Pemira
-                            </ResponsiveNavLink>
-                        )}
-                        {isSuperAdmin && (
-                            <>
-                                <ResponsiveNavLink href={route('admin.users.index')} active={route().current('admin.users.*')}>
-                                    Pengguna
-                                </ResponsiveNavLink>
-                                <ResponsiveNavLink href={route('admin.periods.index')} active={route().current('admin.periods.*')}>
-                                    Periode Pemira
-                                </ResponsiveNavLink>
-                            </>
-                        )}
-                    </div>
-
-                    <div className="pt-4 pb-1 border-t border-gray-200">
-                        <div className="px-4">
-                            <div className="font-medium text-base text-gray-800">{user.name}</div>
-                            <div className="font-medium text-sm text-gray-500">{user.email}</div>
-                        </div>
-
-                        <div className="mt-3 space-y-1">
-                            <ResponsiveNavLink href={route('profile.edit')}>Profile</ResponsiveNavLink>
-                            <ResponsiveNavLink method="post" href={route(logoutRoute)} as="button">
-                                Log Out
-                            </ResponsiveNavLink>
-                        </div>
-                    </div>
-                </div>
-            </nav>
-
-            {header && (
-                <header className="bg-white shadow">
-                    <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">{header}</div>
-                </header>
-            )}
-
-            <main>{children}</main>
+            </div>
         </div>
     );
 }

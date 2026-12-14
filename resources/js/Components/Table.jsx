@@ -1,0 +1,3 @@
+﻿export default function Table({ columns, rows, rowKey = 'id', empty = 'Belum ada data.', renderRow }) {
+    return <div className="overflow-x-auto"><table className="min-w-full divide-y divide-slate-200"><thead className="bg-slate-50"><tr>{columns.map((column) => <th key={column.key} scope="col" className={`px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-500 ${column.className ?? ''}`}>{column.label}</th>)}</tr></thead><tbody className="divide-y divide-slate-100 bg-white">{rows.map((row, index) => <tr key={row[rowKey] ?? index}>{renderRow(row, index)}</tr>)}{rows.length === 0 && <tr><td colSpan={columns.length} className="px-5 py-12 text-center text-sm text-slate-500">{empty}</td></tr>}</tbody></table></div>;
+}

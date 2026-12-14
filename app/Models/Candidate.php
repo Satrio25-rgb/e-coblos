@@ -34,4 +34,9 @@ class Candidate extends Model
     {
         return $this->belongsTo(Prodi::class);
     }
+
+    public function votes()
+    {
+        return $this->hasMany(\App\Models\Vote::class);
+    }
 }

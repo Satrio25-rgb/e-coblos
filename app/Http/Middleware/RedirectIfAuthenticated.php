@@ -16,12 +16,31 @@ class RedirectIfAuthenticated
      */
     public function handle(Request $request, Closure $next, string ...$guards): Response
     {
-        $guards = empty($guards) ? [null] : $guards;
+        if (empty($guards)) {
+            $guards = [$request->is('admin') || $request->is('admin/*') ? 'web' : 'voter'];
+        }
 
         foreach ($guards as $guard) {
-            if (Auth::guard($guard)->check()) {
-                return redirect()->route($guard === 'voter' ? 'dashboard' : 'admin.dashboard');
+            $resolvedGuard = $guard ?? ($request->is('admin') || $request->is('admin/*') ? 'web' : 'voter');
+
+            if (! Auth::guard($resolvedGuard)->check()) {
+                continue;
             }
+
+            if ($resolvedGuard === 'voter') {
+                return redirect()->route('dashboard');
+            }
+
+            /** @var \App\Models\User|null $user */
+            $user = Auth::guard($resolvedGuard)->user();
+            $role = $user?->effectiveRoleName();
+
+            if (! $user || ! in_array($role, ['super_admin', 'admin_kpu', 'bawaslu', 'saksi'], true) || ! $user->hasPermission('view_monitoring')) {
+                Auth::guard($resolvedGuard)->logout();
+                continue;
+            }
+
+            return redirect()->route('admin.dashboard');
         }
 
         return $next($request);

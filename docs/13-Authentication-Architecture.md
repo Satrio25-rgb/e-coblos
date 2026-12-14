@@ -122,3 +122,15 @@ Test yang wajib dipertahankan sebelum production:
 - Gunakan `SESSION_SECURE_COOKIE=true` pada HTTPS production.
 - Tambahkan MFA untuk akun `super_admin` dan admin KPU.
 - Jangan mengaktifkan kembali public registration tanpa desain DPT dan role assignment yang aman.
+
+## Related Documents
+
+- [[04-System-Architecture]]
+- [[08-Security-Design]]
+- [[11-RBAC-Implementation]]
+- [[15-Pemira-Flow-Audit]]
+- [[17-Voting-Security-Audit]]
+- [[18-Identity-DPT-Architecture]]
+- [[24-Authentication-UI-Audit]]
+- [[00-Overview]]
+

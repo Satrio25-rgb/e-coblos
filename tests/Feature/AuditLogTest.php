@@ -10,12 +10,12 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Vote;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AuditLogTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected function setUp(): void
     {

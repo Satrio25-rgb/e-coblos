@@ -10,9 +10,11 @@ class PermissionMiddleware
 {
     public function handle(Request $request, Closure $next, string ...$permissions): Response
     {
+        $user = $request->user('web') ?? $request->user();
+
         abort_unless(
-            $request->user() && collect($permissions)->every(
-                fn (string $permission): bool => $request->user()->hasPermission($permission)
+            $user instanceof \App\Models\User && collect($permissions)->every(
+                fn (string $permission): bool => $user->hasPermission($permission)
             ),
             403
         );

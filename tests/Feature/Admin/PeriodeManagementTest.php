@@ -121,14 +121,22 @@ class PeriodeManagementTest extends TestCase
         $adminKpu = $this->makeUser('admin_kpu');
         $this->makePeriod('Visible Period');
 
+        $expectedPanitiaCount = User::query()
+            ->whereHas('role', fn ($query) => $query->whereIn('name', ['admin_kpu', 'saksi', 'bawaslu']))
+            ->count();
+
         $this->actingAs($superAdmin, 'web')
             ->get(route('admin.periods.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Periods/Index')
                 ->has('periods', 2)
-                ->has('eligiblePanitia', 1)
-                ->where('eligiblePanitia.0.id', $adminKpu->id));
+                ->has('eligiblePanitia', $expectedPanitiaCount)
+                ->where('eligiblePanitia', function ($eligible) use ($adminKpu, $superAdmin) {
+                    $ids = collect($eligible)->pluck('id');
+
+                    return $ids->contains($adminKpu->id) && ! $ids->contains($superAdmin->id);
+                }));
     }
 
     public function test_admin_kpu_can_only_create_candidates_in_assigned_draft_periods(): void
@@ -223,6 +231,34 @@ class PeriodeManagementTest extends TestCase
                 ->where('statistics.votedVoters', 0)
                 ->where('statistics.totalCandidates', 1)
                 ->where('statistics.totalVotes', 0));
+    }
+
+    public function test_panitia_roles_receive_aligned_navigation_permissions_and_routes(): void
+    {
+        $adminKpu = $this->makeUser('admin_kpu');
+        $saksi = $this->makeUser('saksi');
+        $bawaslu = $this->makeUser('bawaslu');
+
+        $this->assertFalse(in_array('manage_period', $adminKpu->permissionNames(), true));
+        $this->assertFalse(in_array('manage_voter', $adminKpu->permissionNames(), true));
+        $this->assertTrue(in_array('manage_candidate', $adminKpu->permissionNames(), true));
+
+        $periode = $this->makePeriod('Panitia Access Period');
+        $periode->panitia()->attach([$adminKpu->id, $saksi->id, $bawaslu->id]);
+
+        $this->assertTrue(in_array('manage_voter', $adminKpu->fresh()->permissionNames(), true));
+
+        $this->actingAs($adminKpu, 'web')
+            ->get(route('admin.dpt.index'))
+            ->assertOk();
+
+        $this->actingAs($saksi, 'web')
+            ->get(route('admin.monitoring.index'))
+            ->assertOk();
+
+        $this->actingAs($bawaslu, 'web')
+            ->get(route('admin.audit-logs.index'))
+            ->assertOk();
     }
 
     public function test_super_admin_role_changes_keep_rbac_role_id_in_sync(): void

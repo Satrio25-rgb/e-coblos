@@ -27,10 +27,25 @@ class HandleInertiaRequests extends Middleware
      *
      * @return array<string, mixed>
      */
-  public function share(Request $request): array
+    public function share(Request $request): array
     {
+        $isAdminRoute = $request->is('admin') || $request->is('admin/*');
+        $adminUser = $request->user('web');
         $voter = $request->user('voter');
-        $user = $voter ? $voter->load('prodi') : $request->user();
+
+        if ($isAdminRoute) {
+            $user = $adminUser;
+        } else {
+            $user = $voter ? $voter->load('prodi') : $adminUser;
+        }
+
+        if ($user instanceof \App\Models\User) {
+            $effectiveRole = $user->effectiveRoleName();
+            $user->setAttribute('role', $effectiveRole ?? $user->getAttribute('role'));
+            $user->setAttribute('role_name', $effectiveRole);
+            $user->setAttribute('effective_role', $effectiveRole);
+            $user->setAttribute('permissions', $user->permissionNames());
+        }
 
         return [
             ...parent::share($request),

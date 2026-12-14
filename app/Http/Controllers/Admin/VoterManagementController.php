@@ -112,23 +112,18 @@ class VoterManagementController extends Controller
                 }
 
                 $prodiName = $row[3];
+                $cleanedProdiName = Prodi::cleanName($prodiName);
 
-                // Match the full name or a partial value such as "Informatika"
-                // against an existing "Teknik Informatika" record.
-                $prodi = ctype_digit($prodiName)
-                    ? Prodi::find($prodiName)
-                    : Prodi::query()
-                        ->where('nama_prodi', $prodiName)
-                        ->orWhere('nama_prodi', 'like', "%{$prodiName}%")
-                        ->first();
+                // Match cleaned prodi name (e.g. "S1 Teknik Informatika" -> "Teknik Informatika")
+                $prodi = Prodi::resolveByName($prodiName);
 
-                if (! $prodi) {
+                if (! $prodi && $cleanedProdiName !== '') {
                     $defaultFaculty = \App\Models\Fakultas::firstOrCreate([
                         'nama_fakultas' => 'Belum Ditentukan',
                     ]);
 
                     $prodi = Prodi::firstOrCreate(
-                        ['nama_prodi' => $prodiName],
+                        ['nama_prodi' => $cleanedProdiName],
                         ['fakultas_id' => $defaultFaculty->id]
                     );
                 }

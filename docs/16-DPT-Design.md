@@ -73,3 +73,13 @@ Tambahkan unique constraint pada `(voter_id, periode_id)`. Index tambahan pada `
 ## Batas Perubahan
 
 Implementasi manajemen hanya membaca dan menulis `voters` serta `voter_periods` dan tidak mengubah tabel `votes` maupun proses voting. DPT dikunci saat periode meninggalkan `DRAFT`; approval workflow untuk perubahan setelah periode dibuka belum disediakan karena perubahan tersebut ditolak.
+
+## Related Documents
+
+- [[06-Database-Design]]
+- [[09-Security-ERD]]
+- [[15-Pemira-Flow-Audit]]
+- [[17-Voting-Security-Audit]]
+- [[18-Identity-DPT-Architecture]]
+- [[00-Overview]]
+

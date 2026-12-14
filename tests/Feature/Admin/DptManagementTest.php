@@ -113,6 +113,99 @@ class DptManagementTest extends TestCase
         ]);
     }
 
+    public function test_import_accepts_standard_academic_headers_and_preview(): void
+    {
+        $admin = $this->makeUser('super_admin');
+        $periode = $this->makePeriod('Academic Header DPT Test');
+        $prodi = \App\Models\Prodi::query()->firstOrFail();
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['NIM', 'Nama Lengkap', 'Email', 'Fakultas', 'Program Studi', 'Status'],
+            ['992612353', 'Academic Student', 'academic@example.test', 'Fakultas Teknik', $prodi->nama_prodi, 'Aktif'],
+        ]);
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'dpt-academic');
+
+        try {
+            (new Xlsx($spreadsheet))->save($temporaryFile);
+            $content = file_get_contents($temporaryFile);
+        } finally {
+            unlink($temporaryFile);
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        $previewFile = UploadedFile::fake()->createWithContent('academic-dpt.xlsx', $content);
+        $this->actingAs($admin, 'web')
+            ->post(route('admin.dpt.preview'), ['file' => $previewFile])
+            ->assertOk()
+            ->assertJsonPath('rows.0.nim', '992612353')
+            ->assertJsonPath('rows.0.nama', 'Academic Student')
+            ->assertJsonPath('rows.0.prodi', $prodi->nama_prodi)
+            ->assertJsonPath('rows.0.status', 'Aktif');
+
+        $importFile = UploadedFile::fake()->createWithContent('academic-dpt.xlsx', $content);
+        $this->actingAs($admin, 'web')
+            ->post(route('admin.dpt.import'), ['periode_id' => $periode->id, 'file' => $importFile])
+            ->assertRedirect(route('admin.dpt.index', ['periode_id' => $periode->id]));
+
+        $this->assertDatabaseHas('voters', [
+            'nim' => '992612353',
+            'nama' => 'Academic Student',
+            'email' => 'academic@example.test',
+        ]);
+        $this->assertDatabaseHas('voter_periods', [
+            'voter_id' => Voter::query()->where('nim', '992612353')->value('id'),
+            'periode_id' => $periode->id,
+            'status' => 'ACTIVE',
+        ]);
+    }
+
+    public function test_import_accepts_alias_headers_for_academic_fields(): void
+    {
+        $admin = $this->makeUser('super_admin');
+        $periode = $this->makePeriod('Alias Header DPT Test');
+        $prodi = \App\Models\Prodi::query()->firstOrFail();
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['NIM', 'Nama Mahasiswa', 'Alamat Email', 'Nama Fakultas', 'Nama Prodi', 'Status Mahasiswa'],
+            ['992612354', 'Alias Student', 'alias@example.test', 'Fakultas Teknik', $prodi->nama_prodi, 'Aktif'],
+        ]);
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'dpt-alias');
+
+        try {
+            (new Xlsx($spreadsheet))->save($temporaryFile);
+            $content = file_get_contents($temporaryFile);
+        } finally {
+            unlink($temporaryFile);
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        $previewFile = UploadedFile::fake()->createWithContent('alias-dpt.xlsx', $content);
+        $this->actingAs($admin, 'web')
+            ->post(route('admin.dpt.preview'), ['file' => $previewFile])
+            ->assertOk()
+            ->assertJsonPath('rows.0.nim', '992612354')
+            ->assertJsonPath('rows.0.nama', 'Alias Student')
+            ->assertJsonPath('rows.0.email', 'alias@example.test')
+            ->assertJsonPath('rows.0.prodi', $prodi->nama_prodi)
+            ->assertJsonPath('rows.0.status', 'Aktif');
+
+        $importFile = UploadedFile::fake()->createWithContent('alias-dpt.xlsx', $content);
+        $this->actingAs($admin, 'web')
+            ->post(route('admin.dpt.import'), ['periode_id' => $periode->id, 'file' => $importFile])
+            ->assertRedirect(route('admin.dpt.index', ['periode_id' => $periode->id]));
+
+        $this->assertDatabaseHas('voters', [
+            'nim' => '992612354',
+            'nama' => 'Alias Student',
+            'email' => 'alias@example.test',
+        ]);
+        $this->assertDatabaseHas('voter_periods', [
+            'voter_id' => Voter::query()->where('nim', '992612354')->value('id'),
+            'periode_id' => $periode->id,
+            'status' => 'ACTIVE',
+        ]);
+    }
+
     public function test_period_dpt_can_only_be_changed_while_draft(): void
     {
         $admin = $this->makeUser('super_admin');
@@ -169,6 +262,34 @@ class DptManagementTest extends TestCase
                 ->where('selectedPeriod.id', $periode->id)
                 ->has('enrollments.data', 1)
                 ->where('enrollments.data.0.voter.nim', '992612351'));
+    }
+
+    public function test_import_matches_unusida_prodi_with_degree_prefixes_and_case_variations(): void
+    {
+        $admin = $this->makeUser('super_admin');
+        $periode = $this->makePeriod('UNUSIDA Prodi Prefix Test');
+        $file = UploadedFile::fake()->createWithContent('unusida_dpt.csv', implode("\n", [
+            'NIM,Nama Lengkap,Email,Fakultas,Program Studi,Status',
+            '88260001,Mahasiswa TI,ti@unusida.ac.id,Fakultas Ilmu Komputer,S1 Teknik Informatika,Aktif',
+            '88260002,Mahasiswa SI,si@unusida.ac.id,FIKOM,D3 sistem informasi,Aktif',
+            '88260003,Mahasiswa DKV,dkv@unusida.ac.id,Fakultas Ilmu Komputer,S1 DKV,Aktif',
+            '88260004,Mahasiswa DKV Full,dkv2@unusida.ac.id,Fakultas Ilmu Komputer,S1 Desain Komunikasi Visual,Aktif',
+            '88260005,Mahasiswa TInd,tind@unusida.ac.id,Fakultas Teknik,S1 Teknik Industri,Aktif',
+            '88260006,Mahasiswa TKim,tkim@unusida.ac.id,Fakultas Teknik,S1 Teknik Kimia,Aktif',
+            '88260007,Mahasiswa TLing,tling@unusida.ac.id,Fakultas Teknik,S1 Teknik Lingkungan,Aktif',
+            '88260008,Mahasiswa Man,man@unusida.ac.id,Fakultas Ekonomi,S1 Manajemen,Aktif',
+            '88260009,Mahasiswa Akt,akt@unusida.ac.id,Fakultas Ekonomi,S1 Akuntansi,Aktif',
+            '88260010,Mahasiswa PGSD,pgsd@unusida.ac.id,FKIP,S1 PGSD,Aktif',
+            '88260011,Mahasiswa PBI,pbi@unusida.ac.id,Fakultas Keguruan dan Ilmu Pendidikan,S1 PBI,Aktif',
+            '88260012,Mahasiswa PGMI,pgmi@unusida.ac.id,Fakultas Agama Islam,S1 PGMI,Aktif',
+            '88260013,Mahasiswa PIAUD,piaud@unusida.ac.id,FAI,S1 PIAUD,Aktif',
+        ]));
+
+        $this->actingAs($admin, 'web')
+            ->post(route('admin.dpt.import'), ['periode_id' => $periode->id, 'file' => $file])
+            ->assertRedirect(route('admin.dpt.index', ['periode_id' => $periode->id]));
+
+        $this->assertSame(13, VoterPeriod::query()->where('periode_id', $periode->id)->count());
     }
 
     private function makeUser(string $roleName): User

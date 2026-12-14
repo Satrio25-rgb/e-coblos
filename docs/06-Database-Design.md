@@ -331,3 +331,15 @@ Meskipun skema database dasar sudah memiliki `periode_id`, terdapat beberapa cel
 1. **Implementasi Scoping Periode Aktif**: Memastikan seluruh kueri publik, bilik suara, dan dashboard admin terisolasi penuh oleh `periode_id` yang aktif.
 2. **Refactoring Public Website**: Menyesuaikan Landing Page (`Welcome.jsx`) agar dapat mengambil data periode aktif dan paslon secara dinamis tanpa login.
 3. **Mekanisme Verifikasi DPT per Periode**: Menyiapkan filter status DPT per periode sebelum pembukaan bilik suara.
+
+## Related Documents
+
+- [[02-Database]]
+- [[02.1-Migration-Analysis.md]]
+- [[07-Seed-Data]]
+- [[09-Security-ERD]]
+- [[10-Security-Migration-Plan]]
+- [[16-DPT-Design]]
+- [[18-Identity-DPT-Architecture]]
+- [[00-Overview]]
+

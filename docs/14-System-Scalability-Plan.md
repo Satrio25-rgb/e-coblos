@@ -205,3 +205,12 @@ Kriteria minimum harus disepakati dengan kapasitas server, tetapi error rate vot
 - DPT enrolment per periode.
 - Immutable backup dan restore drill.
 - Vote integrity verification batch.
+
+## Related Documents
+
+- [[04-System-Architecture]]
+- [[06-Database-Design]]
+- [[17-Voting-Security-Audit]]
+- [[20-Result-Management-Monitoring]]
+- [[00-Overview]]
+

@@ -180,3 +180,11 @@ Perintah di atas tidak menjalankan `migrate:fresh` dan tidak menghapus data exis
 - Kandidat dari periode berbeda tidak boleh dicampur dalam satu landing page atau surat suara.
 - Status `OPEN` digunakan oleh proses voting untuk menentukan periode pemilihan yang sedang berjalan.
 - Pencegahan beberapa periode `OPEN` sekaligus tetap merupakan tanggung jawab validasi aplikasi atau aturan database; migration saat ini tidak diubah oleh seeder.
+
+## Related Documents
+
+- [[02-Database]]
+- [[06-Database-Design]]
+- [[09-Security-ERD]]
+- [[00-Overview]]
+

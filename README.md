@@ -64,3 +64,26 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Project Documentation
+
+The E-Coblos project documentation is organized in the Obsidian vault. Start with [[00-Overview]] for the project map and current implementation notes.
+
+### Available documentation
+
+- [[01-Requirement]]
+- [[02-Database]] and [[06-Database-Design]]
+- [[04-System-Architecture]] and [[05-User-Flow]]
+- [[08-Security-Design]], [[11-RBAC-Implementation]], and [[13-Authentication-Architecture]]
+- [[20-Result-Management-Monitoring]]
+- [[21-UI-Architecture]] and [[29-Design-System-Standardization]]
+- [[99-Notes/Documentation-Linking-Log]]
+
+> TODO: Project Context, Planning, SDLC, Business Analysis, PRD, Testing, and Deployment documents are not present yet, so no links are created for them.
+
+## Related Documents
+
+- [[00-Overview]]
+- [[01-Requirement]]
+- [[04-System-Architecture]]
+- [[21-UI-Architecture]]

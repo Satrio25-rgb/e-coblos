@@ -59,6 +59,8 @@ class VotingController extends Controller
 
         return Inertia::render('Voting/Index', [
             'ballots' => $ballots,
+            'hasVoted' => $activePeriod ? VoterParticipation::where('voter_id', $voter->id)->where('periode_id', $activePeriod->id)->exists() : false,
+            'activePeriod' => $activePeriod,
         ]);
     }
 

@@ -141,3 +141,14 @@ php artisan test
 ```
 
 `route:list` berhasil memuat route protection. Test suite dijalankan setelah perubahan RBAC; hasilnya perlu dibaca bersama catatan test existing pada laporan pekerjaan karena sebagian test autentikasi dasar project masih gagal pada environment saat ini.
+
+## Related Documents
+
+- [[08-Security-Design]]
+- [[10-Security-Migration-Plan]]
+- [[12-Audit-Log-Implementation]]
+- [[13-Authentication-Architecture]]
+- [[20-Result-Management-Monitoring]]
+- [[28-Pemira-Management-Super-Admin]]
+- [[00-Overview]]
+

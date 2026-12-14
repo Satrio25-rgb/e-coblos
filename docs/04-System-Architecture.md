@@ -191,3 +191,15 @@ graph LR
     CandSvc --> CandMod
     VoterSvc --> VoterMod
 ```
+
+## Related Documents
+
+- [[03-System-Flow.md]]
+- [[06-Database-Design]]
+- [[08-Security-Design]]
+- [[11-RBAC-Implementation]]
+- [[13-Authentication-Architecture]]
+- [[14-System-Scalability-Plan]]
+- [[21-UI-Architecture]]
+- [[00-Overview]]
+

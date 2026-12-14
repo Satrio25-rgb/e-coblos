@@ -3,7 +3,12 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
+import Button from '@/Components/Button';
+import Card from '@/Components/Card';
+import Badge from '@/Components/Badge';
+import EmptyState from '@/Components/EmptyState';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Plus, Users, UserCheck, KeyRound, CheckCircle2, X, Search, Filter } from 'lucide-react';
 
 const roleLabels = {
     voter: 'Voter',
@@ -12,12 +17,21 @@ const roleLabels = {
     bawaslu: 'Bawaslu',
 };
 
-export default function Index({ voters, prodis }) {
+const roleTones = {
+    voter: 'neutral',
+    admin_kpu: 'primary',
+    saksi: 'info',
+    bawaslu: 'warning',
+};
+
+export default function Index({ voters, prodis = [], filters = {} }) {
     const { auth, flash } = usePage().props;
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [selectedVoter, setSelectedVoter] = useState(null);
-    const createForm = useForm({ nim: '', nama: '', email: '', prodi_id: '' });
+    const createForm = useForm({ nim: '', nama: '', email: '', prodi_id: '', role: 'admin_kpu' });
     const roleForm = useForm({ role: 'voter' });
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [roleFilter, setRoleFilter] = useState(filters.role ?? 'all');
 
     const currentRole = (voter) => voter.admin_account?.role ?? 'voter';
 
@@ -54,56 +68,382 @@ export default function Index({ voters, prodis }) {
         });
     };
 
+    const submitFilters = (event) => {
+        event.preventDefault();
+        router.get(route('admin.users.index'), {
+            search: search || undefined,
+            role: roleFilter === 'all' ? undefined : roleFilter,
+        }, { preserveState: true, preserveScroll: true });
+    };
+
     return (
-        <AuthenticatedLayout user={auth.user} header={<h2 className="text-xl font-semibold text-gray-800">Manajemen Pengguna</h2>}>
-            <Head title="Manajemen Pengguna" />
+        <AuthenticatedLayout
+            user={auth.user}
+            header={
+                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                    Kelola Panitia &amp; Pengguna
+                </h1>
+            }
+        >
+            <Head title="Kelola Panitia & Pengguna" />
 
-            <div className="py-8">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    {flash?.success && <div className="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">{flash.success}</div>}
+            <div className="py-6 sm:py-8">
+                <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+                    {flash?.success && (
+                        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                            <span>{flash.success}</span>
+                        </div>
+                    )}
 
-                    <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200">
-                        <div className="flex flex-col gap-4 border-b border-gray-200 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <Card noPadding>
+                        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <p className="text-sm font-semibold uppercase tracking-wider text-unusida-green">Super Admin</p>
-                                <h1 className="mt-1 text-xl font-bold text-gray-900">Data Pengguna</h1>
-                                <p className="mt-1 text-sm text-gray-600">Tambah voter, tugaskan Admin KPU/Saksi, atau reset password ke NIM.</p>
+                                <span className="text-xs font-bold uppercase tracking-wider text-secondary">
+                                    Super Admin
+                                </span>
+                                <h2 className="mt-0.5 text-lg font-bold text-slate-900">
+                                    Daftar Pengguna &amp; Panitia
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    Tugaskan hak akses Admin KPU, Saksi, atau Bawaslu kepada mahasiswa.
+                                </p>
                             </div>
-                            <button type="button" onClick={() => setShowCreateModal(true)} className="rounded-lg bg-unusida-green px-4 py-2 text-sm font-semibold text-white transition hover:bg-unusida-green-dark">+ Tambah Pengguna</button>
+
+                            <Button
+                                variant="primary"
+                                size="sm"
+                                icon={Plus}
+                                onClick={() => setShowCreateModal(true)}
+                            >
+                                Tambah Pengguna
+                            </Button>
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        {['NIM', 'Nama', 'Email', 'Prodi', 'Role', 'Aksi'].map((heading) => <th key={heading} className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">{heading}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100 bg-white">
-                                    {voters.data.map((voter) => {
-                                        const role = currentRole(voter);
-                                        return (
-                                            <tr key={voter.id}>
-                                                <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900">{voter.nim}</td>
-                                                <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-700">{voter.nama}</td>
-                                                <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">{voter.email}</td>
-                                                <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">{voter.prodi?.nama_prodi ?? '-'}</td>
-                                                <td className="whitespace-nowrap px-6 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${role === 'voter' ? 'bg-gray-100 text-gray-700' : 'bg-green-100 text-unusida-green-dark'}`}>{roleLabels[role]}</span></td>
-                                                <td className="whitespace-nowrap px-6 py-4"><div className="flex items-center gap-3"><button type="button" onClick={() => openRoleModal(voter)} className="text-sm font-semibold text-unusida-green hover:text-unusida-green-dark">Ubah Role</button><button type="button" onClick={() => resetPassword(voter)} className="text-sm font-semibold text-unusida-yellow hover:text-amber-700">Reset Password</button></div></td>
-                                            </tr>
-                                        );
-                                    })}
-                                    {voters.data.length === 0 && <tr><td colSpan="6" className="px-6 py-10 text-center text-sm text-gray-500">Belum ada voter terdaftar.</td></tr>}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
+                        <form onSubmit={submitFilters} className="grid gap-3 border-b border-slate-100 bg-slate-50/50 p-5 md:grid-cols-[minmax(0,1fr)_220px_auto] md:items-end">
+                            <div>
+                                <InputLabel value="Cari pengguna" />
+                                <div className="relative mt-1">
+                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                                    <TextInput
+                                        value={search}
+                                        placeholder="Nama, NIM, atau email"
+                                        className="block w-full pl-9"
+                                        onChange={(e) => setSearch(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <InputLabel value="Filter role" />
+                                <div className="relative mt-1">
+                                    <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                                    <select
+                                        value={roleFilter}
+                                        onChange={(e) => setRoleFilter(e.target.value)}
+                                        className="block w-full rounded-xl border-slate-300 pl-9 text-sm text-slate-700 shadow-xs focus:border-primary focus:ring-primary"
+                                    >
+                                        <option value="all">Semua role</option>
+                                        <option value="admin_kpu">Admin KPU</option>
+                                        <option value="saksi">Saksi</option>
+                                        <option value="bawaslu">Bawaslu</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <Button type="submit" variant="secondary" size="sm" icon={Search}>
+                                Terapkan
+                            </Button>
+                        </form>
+
+                        {voters.data.length === 0 ? (
+                            <EmptyState
+                                icon={Users}
+                                title="Belum Ada Data Pengguna"
+                                description="Belum ada data pemilih atau akun panitia yang terdaftar di dalam sistem."
+                                actionLabel="Tambah Pengguna Sekarang"
+                                actionOnClick={() => setShowCreateModal(true)}
+                                actionIcon={Plus}
+                            />
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full divide-y divide-slate-100">
+                                    <thead className="bg-slate-50/75">
+                                        <tr>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                                                Nama
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                                                Email
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                                                Role
+                                            </th>
+                                            <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                                                Status
+                                            </th>
+                                            <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
+                                                Aksi
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 bg-white">
+                                        {voters.data.map((voter) => {
+                                            const role = currentRole(voter);
+                                            return (
+                                                <tr
+                                                    key={voter.id}
+                                                    className="transition hover:bg-slate-50/50"
+                                                >
+                                                    <td className="whitespace-nowrap px-5 py-4 text-xs sm:text-sm font-semibold text-slate-800">
+                                                        <div>{voter.nama}</div>
+                                                        <div className="mt-0.5 text-xs font-normal text-slate-500">{voter.nim}</div>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">
+                                                        {voter.email || '—'}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-5 py-4">
+                                                        <Badge tone={roleTones[role] ?? 'neutral'} dot>
+                                                            {roleLabels[role] ?? role}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-5 py-4">
+                                                        <Badge tone={voter.is_active ? 'success' : 'danger'} dot>
+                                                            {voter.is_active ? 'Aktif' : 'Nonaktif'}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-5 py-4 text-right">
+                                                        <div className="flex items-center justify-end gap-3">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openRoleModal(voter)}
+                                                                className="text-xs font-bold text-primary hover:text-secondary transition"
+                                                            >
+                                                                Ubah Role
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => resetPassword(voter)}
+                                                                className="text-xs font-bold text-amber-600 hover:text-amber-800 transition"
+                                                            >
+                                                                Reset Password
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+
+                        {/* Pagination if available */}
+                        {voters.links?.length > 3 && (
+                            <nav className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-100 p-4">
+                                {voters.links.map((link, idx) =>
+                                    link.url ? (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() => router.get(link.url, {}, { preserveScroll: true })}
+                                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                                link.active
+                                                    ? 'bg-primary text-white shadow-xs'
+                                                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                                            }`}
+                                            dangerouslySetInnerHTML={{ __html: link.label }}
+                                        />
+                                    ) : (
+                                        <span
+                                            key={idx}
+                                            className="rounded-lg px-2.5 py-1.5 text-xs text-slate-300"
+                                            dangerouslySetInnerHTML={{ __html: link.label }}
+                                        />
+                                    )
+                                )}
+                            </nav>
+                        )}
+                    </Card>
                 </div>
             </div>
 
-            {showCreateModal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"><form onSubmit={submitCreate} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><h2 className="text-xl font-bold text-gray-900">Tambah Pengguna</h2><p className="mt-1 text-sm text-gray-600">Password voter otomatis diatur sama dengan NIM.</p><div className="mt-5 space-y-4"><div><InputLabel value="NIM" /><TextInput value={createForm.data.nim} className="mt-1 block w-full" onChange={(e) => createForm.setData('nim', e.target.value)} /><InputError message={createForm.errors.nim} className="mt-1" /></div><div><InputLabel value="Nama" /><TextInput value={createForm.data.nama} className="mt-1 block w-full" onChange={(e) => createForm.setData('nama', e.target.value)} /><InputError message={createForm.errors.nama} className="mt-1" /></div><div><InputLabel value="Email" /><TextInput type="email" value={createForm.data.email} className="mt-1 block w-full" onChange={(e) => createForm.setData('email', e.target.value)} /><InputError message={createForm.errors.email} className="mt-1" /></div><div><InputLabel value="Program Studi" /><select value={createForm.data.prodi_id} onChange={(e) => createForm.setData('prodi_id', e.target.value)} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-unusida-green focus:ring-unusida-green"><option value="">Pilih program studi</option>{prodis.map((prodi) => <option key={prodi.id} value={prodi.id}>{prodi.nama_prodi}</option>)}</select><InputError message={createForm.errors.prodi_id} className="mt-1" /></div></div><div className="mt-7 flex justify-end gap-3"><button type="button" onClick={() => { setShowCreateModal(false); createForm.reset(); createForm.clearErrors(); }} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Batal</button><button disabled={createForm.processing} className="rounded-lg bg-unusida-green px-4 py-2 text-sm font-semibold text-white hover:bg-unusida-green-dark disabled:opacity-50">{createForm.processing ? 'Menyimpan...' : 'Simpan'}</button></div></form></div>}
+            {/* Create Modal */}
+            {showCreateModal && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+                    <form
+                        onSubmit={submitCreate}
+                        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-slate-200"
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h2 className="text-base font-bold text-slate-900">
+                                Tambah Pengguna Baru
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowCreateModal(false);
+                                    createForm.reset();
+                                    createForm.clearErrors();
+                                }}
+                                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
 
-            {selectedVoter && <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"><form onSubmit={submitRole} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><h2 className="text-xl font-bold text-gray-900">Ubah Role</h2><p className="mt-2 text-sm text-gray-600"><span className="font-semibold">{selectedVoter.nama}</span> menggunakan akun email terpisah untuk akses panitia.</p><div className="mt-5"><InputLabel value="Role" /><select value={roleForm.data.role} onChange={(e) => roleForm.setData('role', e.target.value)} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-unusida-green focus:ring-unusida-green"><option value="voter">Voter</option><option value="admin_kpu">Admin KPU</option><option value="saksi">Saksi</option><option value="bawaslu">Bawaslu</option></select><InputError message={roleForm.errors.role} className="mt-1" /></div><div className="mt-7 flex justify-end gap-3"><button type="button" onClick={() => setSelectedVoter(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Batal</button><button disabled={roleForm.processing} className="rounded-lg bg-unusida-green px-4 py-2 text-sm font-semibold text-white hover:bg-unusida-green-dark disabled:opacity-50">{roleForm.processing ? 'Menyimpan...' : 'Simpan Role'}</button></div></form></div>}
+                        <div className="mt-4 space-y-4">
+                            <div>
+                                <InputLabel value="NIM Mahasiswa" />
+                                <TextInput
+                                    value={createForm.data.nim}
+                                    placeholder="Contoh: 20260001"
+                                    className="mt-1 block w-full"
+                                    onChange={(e) => createForm.setData('nim', e.target.value)}
+                                />
+                                <InputError message={createForm.errors.nim} className="mt-1" />
+                            </div>
+
+                            <div>
+                                <InputLabel value="Nama Lengkap" />
+                                <TextInput
+                                    value={createForm.data.nama}
+                                    placeholder="Nama mahasiswa"
+                                    className="mt-1 block w-full"
+                                    onChange={(e) => createForm.setData('nama', e.target.value)}
+                                />
+                                <InputError message={createForm.errors.nama} className="mt-1" />
+                            </div>
+
+                            <div>
+                                <InputLabel value="Email" />
+                                <TextInput
+                                    type="email"
+                                    value={createForm.data.email}
+                                    placeholder="nama@kampus.ac.id"
+                                    className="mt-1 block w-full"
+                                    onChange={(e) => createForm.setData('email', e.target.value)}
+                                />
+                                <InputError message={createForm.errors.email} className="mt-1" />
+                            </div>
+
+                            <div>
+                                <InputLabel value="Program Studi" />
+                                <select
+                                    value={createForm.data.prodi_id}
+                                    onChange={(e) => createForm.setData('prodi_id', e.target.value)}
+                                    className="mt-1 block w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-primary focus:ring-primary text-slate-700"
+                                >
+                                    <option value="">Pilih program studi</option>
+                                    {prodis.map((prodi) => (
+                                        <option key={prodi.id} value={prodi.id}>
+                                            {prodi.nama_prodi}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={createForm.errors.prodi_id} className="mt-1" />
+                            </div>
+
+                            <div>
+                                <InputLabel value="Jenis Panitia" />
+                                <select
+                                    value={createForm.data.role}
+                                    onChange={(e) => createForm.setData('role', e.target.value)}
+                                    className="mt-1 block w-full rounded-xl border-slate-300 text-sm text-slate-700 shadow-xs focus:border-primary focus:ring-primary"
+                                >
+                                    <option value="admin_kpu">Admin KPU</option>
+                                    <option value="saksi">Saksi</option>
+                                    <option value="bawaslu">Bawaslu</option>
+                                </select>
+                                <InputError message={createForm.errors.role} className="mt-1" />
+                            </div>
+                        </div>
+
+                        <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                    setShowCreateModal(false);
+                                    createForm.reset();
+                                    createForm.clearErrors();
+                                }}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                size="sm"
+                                disabled={createForm.processing}
+                                loading={createForm.processing}
+                            >
+                                Simpan Pengguna
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* Change Role Modal */}
+            {selectedVoter && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+                    <form
+                        onSubmit={submitRole}
+                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200"
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <h2 className="text-base font-bold text-slate-900">
+                                    Ubah Role Pengguna
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    {selectedVoter.nama} ({selectedVoter.nim})
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedVoter(null)}
+                                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="mt-4">
+                            <InputLabel value="Role Penugasan" />
+                            <select
+                                value={roleForm.data.role}
+                                onChange={(e) => roleForm.setData('role', e.target.value)}
+                                className="mt-1 block w-full rounded-xl border-slate-300 text-sm shadow-xs focus:border-primary focus:ring-primary text-slate-700"
+                            >
+                                <option value="voter">Voter (Pemilih Biasa)</option>
+                                <option value="admin_kpu">Admin KPU</option>
+                                <option value="saksi">Saksi Paslon</option>
+                                <option value="bawaslu">Bawaslu</option>
+                            </select>
+                            <InputError message={roleForm.errors.role} className="mt-1" />
+                        </div>
+
+                        <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setSelectedVoter(null)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                size="sm"
+                                disabled={roleForm.processing}
+                                loading={roleForm.processing}
+                            >
+                                Perbarui Role
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            )}
         </AuthenticatedLayout>
     );
 }

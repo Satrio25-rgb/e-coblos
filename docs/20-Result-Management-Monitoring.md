@@ -42,3 +42,14 @@ Feature test mencakup:
 - props hasil tidak membawa identitas voter.
 
 Jalankan dengan `php artisan test --filter=ResultManagementTest`. Seluruh suite juga perlu dijalankan sebelum rilis.
+
+## Related Documents
+
+- [[11-RBAC-Implementation]]
+- [[12-Audit-Log-Implementation]]
+- [[14-System-Scalability-Plan]]
+- [[15-Pemira-Flow-Audit]]
+- [[17-Voting-Security-Audit]]
+- [[28-Pemira-Management-Super-Admin]]
+- [[00-Overview]]
+

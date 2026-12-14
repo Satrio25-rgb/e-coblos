@@ -278,3 +278,14 @@ flowchart TD
 - Dokumen `docs/03-System-Flow.md` dirujuk oleh `docs/00-Overview.md`, tetapi file tersebut tidak ditemukan di workspace saat audit. Kesimpulan alur menggunakan `docs/01-Requirement.md`, `docs/05-User-Flow.md`, `docs/06-Database-Design.md`, `docs/07-Seed-Data.md`, serta kode aktual.
 - Audit ini tidak mengubah kode, migration, data, atau konfigurasi.
 - Status keamanan yang disebut “ada” berarti ditemukan pada schema/controller yang diaudit, bukan berarti sudah memiliki cakupan test keamanan menyeluruh.
+
+## Related Documents
+
+- [[04-System-Architecture]]
+- [[09-Security-ERD]]
+- [[10-Security-Migration-Plan]]
+- [[11-RBAC-Implementation]]
+- [[13-Authentication-Architecture]]
+- [[17-Voting-Security-Audit]]
+- [[00-Overview]]
+

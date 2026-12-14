@@ -118,3 +118,13 @@ Sistem dapat:
 # Status
 
 Draft - tahap analisis ulang project lama.
+
+## Related Documents
+
+- [[03-System-Flow.md]]
+- [[04-System-Architecture]]
+- [[05-User-Flow]]
+- [[15-Pemira-Flow-Audit]]
+- [[21-UI-Architecture]]
+- [[00-Overview]]
+

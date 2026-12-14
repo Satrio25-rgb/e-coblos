@@ -69,3 +69,15 @@ Simulasi 500 voter belum dijalankan karena membutuhkan load-test harness dan lin
 Dashboard monitoring, Result Management, ekspor CSV agregat, dan arsip publik sekarang mengikuti lifecycle Pemira. Admin melihat hasil sejak `FINALIZE`; publik hanya melihat hasil `PUBLISHED`. Dashboard serta hasil operator dibatasi pada periode assignment.
 
 Agregasi membaca `votes` per periode dan kandidat. Partisipasi dibaca terpisah untuk metrik turnout; tidak ada korelasi antara voter dan pilihan. Implementasi ini tidak mengubah tabel `votes`, route voting, maupun aturan partisipasi anonim. Lihat [[20-Result-Management-Monitoring]] untuk matriks akses dan endpoint.
+
+## Related Documents
+
+- [[08-Security-Design]]
+- [[09-Security-ERD]]
+- [[13-Authentication-Architecture]]
+- [[15-Pemira-Flow-Audit]]
+- [[16-DPT-Design]]
+- [[18-Identity-DPT-Architecture]]
+- [[20-Result-Management-Monitoring]]
+- [[00-Overview]]
+

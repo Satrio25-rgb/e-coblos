@@ -9,6 +9,7 @@ use App\Models\VoterPeriod;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -57,9 +58,8 @@ class DptImportService
 
             if (! $voter) {
                 $prodiValue = $values['prodi'] ?? '';
-                $prodi = ctype_digit($prodiValue)
-                    ? Prodi::query()->find($prodiValue)
-                    : Prodi::query()->where('nama_prodi', $prodiValue)->first();
+                $fakultasValue = $values['fakultas'] ?? null;
+                $prodi = Prodi::resolveByName($prodiValue, $fakultasValue);
 
                 $validator = Validator::make([
                     'nim' => $nim,
@@ -84,6 +84,7 @@ class DptImportService
                 'nama' => $values['nama'] ?? '',
                 'email' => ($values['email'] ?? '') !== '' ? $values['email'] : null,
                 'prodi_id' => $prodi?->id,
+                'is_active' => ! in_array(strtolower($values['status'] ?? 'aktif'), ['nonaktif', 'inactive', '0', 'tidak aktif'], true),
                 'voter' => $voter,
             ];
         }
@@ -115,9 +116,11 @@ class DptImportService
                         'email' => $row['email'],
                         'prodi_id' => $row['prodi_id'],
                         'password' => Hash::make($row['nim']),
-                        'is_active' => true,
+                        'is_active' => $row['is_active'],
                     ]);
                     $counts['created']++;
+                } elseif (array_key_exists('is_active', $row)) {
+                    $voter->update(['is_active' => $row['is_active']]);
                 }
 
                 $enrollment = VoterPeriod::query()
@@ -152,9 +155,25 @@ class DptImportService
         });
     }
 
+    /** Return validated rows without writing anything, for the pre-import preview. */
+    public function preview(UploadedFile $file): array
+    {
+        $rows = $this->readRows($file);
+        $headers = $this->mapHeaders($rows[0] ?? []);
+        return collect(array_slice($rows, 1))->filter(fn ($row) => count(array_filter($row, fn ($value) => trim((string) $value) !== '')) > 0)
+            ->take(100)->map(function ($row) use ($headers) {
+                $values = [];
+                foreach ($headers as $field => $column) $values[$field] = trim((string) ($row[$column] ?? ''));
+                return $values;
+            })->values()->all();
+    }
+
     private function readRows(UploadedFile $file): array
     {
         $extension = strtolower($file->getClientOriginalExtension());
+        if ($extension === 'xlsx' && ! class_exists('ZipArchive')) {
+            return $this->readXlsxWithoutZip($file->getRealPath());
+        }
         $readerType = match ($extension) {
             'xlsx' => 'Xlsx',
             'xls' => 'Xls',
@@ -198,6 +217,35 @@ class DptImportService
         return $rows;
     }
 
+    private function readXlsxWithoutZip(string $path): array
+    {
+        $dir = storage_path('app/'.uniqid('xlsx_', true));
+        if (! is_dir($dir)) mkdir($dir, 0777, true);
+        $command = 'tar -xf '.escapeshellarg($path).' -C '.escapeshellarg($dir);
+        exec($command, $output, $code);
+        if ($code !== 0 || ! file_exists($dir.'/xl/worksheets/sheet1.xml')) {
+            $this->invalidRow(1, 'File XLSX tidak dapat dibaca pada server.');
+        }
+        $shared = [];
+        if (file_exists($dir.'/xl/sharedStrings.xml')) {
+            $xml = simplexml_load_file($dir.'/xl/sharedStrings.xml');
+            foreach ($xml->si as $item) $shared[] = (string) ($item->t ?? implode('', array_map('strval', (array) $item->r)));
+        }
+        $sheet = simplexml_load_file($dir.'/xl/worksheets/sheet1.xml');
+        $rows = [];
+        foreach ($sheet->sheetData->row as $row) {
+            $values = [];
+            foreach ($row->c as $cell) {
+                $ref = (string) $cell['r']; preg_match('/([A-Z]+)/', $ref, $match);
+                $column = 0; foreach (str_split($match[1] ?? 'A') as $char) $column = $column * 26 + ord($char) - 64; $column--;
+                $value = (string) ($cell->v ?? ''); if ((string) $cell['t'] === 's') $value = $shared[(int) $value] ?? $value;
+                $values[$column] = $value;
+            }
+            if ($values) { ksort($values); $rows[] = array_values($values); }
+        }
+        return $rows;
+    }
+
     private function detectDelimiter(string $path): string
     {
         $handle = fopen($path, 'r');
@@ -224,37 +272,73 @@ class DptImportService
 
     private function mapHeaders(array $headerRow): array
     {
-        $normalized = [];
-
+        $normalizedHeaders = [];
         foreach ($headerRow as $index => $header) {
-            $label = preg_replace('/[^\pL\pN]/u', '', mb_strtolower(trim((string) $header)));
-            $normalized[$label] = $index;
+            $value = $this->normalizeHeader((string) $header);
+            if ($value === '') {
+                continue;
+            }
+
+            $normalizedHeaders[$value] = $index;
+            $normalizedHeaders[$this->compactHeader($value)] = $index;
         }
 
         $aliases = [
-            'nim' => ['nim'],
-            'nama' => ['nama', 'namalengkap'],
-            'email' => ['email', 'alamatemail'],
-            'prodi' => ['prodi', 'programstudi', 'namaprodi'],
+            'nim' => ['nim', 'nim mahasiswa', 'nomor induk mahasiswa'],
+            'nama' => ['nama', 'nama lengkap', 'nama mahasiswa'],
+            'email' => ['email', 'alamat email'],
+            'fakultas' => ['fakultas', 'nama fakultas'],
+            'prodi' => ['prodi', 'program studi', 'nama prodi'],
+            'status' => ['status', 'status mahasiswa', 'aktif'],
         ];
-        $mapped = [];
 
+        $mapped = [];
         foreach ($aliases as $field => $labels) {
             foreach ($labels as $label) {
-                if (array_key_exists($label, $normalized)) {
-                    $mapped[$field] = $normalized[$label];
+                $lookup = $this->normalizeHeader($label);
+                if (array_key_exists($lookup, $normalizedHeaders)) {
+                    $mapped[$field] = $normalizedHeaders[$lookup];
+                    break;
+                }
+
+                $compact = $this->compactHeader($lookup);
+                if (array_key_exists($compact, $normalizedHeaders)) {
+                    $mapped[$field] = $normalizedHeaders[$compact];
                     break;
                 }
             }
         }
 
+        Log::info('DPT import headers normalized', [
+            'raw_headers' => $headerRow,
+            'normalized_headers' => $normalizedHeaders,
+            'mapped_headers' => $mapped,
+        ]);
+
         if (! isset($mapped['nim'], $mapped['nama'], $mapped['prodi'])) {
             throw ValidationException::withMessages([
-                'file' => 'Header wajib memuat kolom NIM, Nama, dan Prodi/Program Studi. Email bersifat opsional.',
+                'file' => 'Header wajib memuat kolom NIM, Nama/Nama Lengkap, dan Prodi/Program Studi.',
             ]);
         }
 
         return $mapped;
+    }
+
+    private function normalizeHeader(string $header): string
+    {
+        $normalized = str_replace(["\xEF\xBB\xBF", "\u{FEFF}"], '', $header);
+        $normalized = trim($normalized);
+        $normalized = mb_strtolower($normalized, 'UTF-8');
+        $normalized = preg_replace('/\s+/', ' ', $normalized) ?? $normalized;
+        $normalized = preg_replace('/[^\pL\pN\s]+/u', ' ', $normalized) ?? $normalized;
+        $normalized = preg_replace('/\s+/', ' ', $normalized) ?? $normalized;
+
+        return trim($normalized);
+    }
+
+    private function compactHeader(string $header): string
+    {
+        return preg_replace('/\s+/', '', $this->normalizeHeader($header)) ?? '';
     }
 
     private function invalidRow(int $line, string $message): never

@@ -13,14 +13,22 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter', ...defaultTheme.fontFamily.sans],
             },
             colors: {
-                'unusida-green': '#125b34',
-                'unusida-green-dark': '#0d4225',
-                'unusida-green-light': '#1a7a46',
-                'unusida-yellow': '#f5a00b',
-                'unusida-bg': '#f1f5f9',
+                primary: '#006B2D',
+                secondary: '#009B4D',
+                accent: '#F5B700',
+                background: '#F8FAFC',
+                canvas: '#F8FAFC',
+                card: '#FFFFFF',
+                'unusida-text': '#1E293B',
+                'unusida-border': '#E2E8F0',
+                'unusida-green': '#006B2D',
+                'unusida-green-dark': '#005423',
+                'unusida-green-light': '#009B4D',
+                'unusida-yellow': '#F5B700',
+                'unusida-bg': '#F8FAFC',
             },
         },
     },

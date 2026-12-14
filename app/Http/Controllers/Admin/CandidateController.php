@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Candidate;
+use App\Models\Fakultas;
 use App\Models\Kategori;
 use App\Models\Periode;
+use App\Models\Prodi;
 use App\Models\Vote;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +23,13 @@ class CandidateController extends Controller
     {
         return Inertia::render('Admin/Candidates/Index', [
             'candidates' => Candidate::query()
-                ->with(['kategori:id,nama', 'periode:id,nama,status'])
+                ->with([
+                    'kategori:id,nama',
+                    'periode:id,nama,status',
+                    'fakultas:id,nama_fakultas',
+                    'prodi:id,fakultas_id,nama_prodi',
+                    'prodi.fakultas:id,nama_fakultas',
+                ])
                 ->whereIn('periode_id', $this->accessiblePeriods($request)->select('periodes.id'))
                 ->orderBy('periode_id')
                 ->orderBy('kategori_id')
@@ -56,6 +64,7 @@ class CandidateController extends Controller
     public function edit(Request $request, Candidate $candidate): Response
     {
         $this->assertCanManagePeriod($request, $candidate->periode);
+        $candidate->load(['fakultas:id,nama_fakultas', 'prodi:id,fakultas_id,nama_prodi']);
 
         return Inertia::render('Admin/Candidates/Edit', [
             'candidate' => $candidate,
@@ -101,23 +110,65 @@ class CandidateController extends Controller
 
     private function validatedData(Request $request, ?Candidate $candidate = null): array
     {
-        return $request->validate([
+        $kategori = Kategori::query()->find($request->input('kategori_id'));
+        $kategoriNama = $kategori?->nama;
+
+        $fakultasRules = match ($kategoriNama) {
+            'BEM_FAKULTAS', 'HIMA_PRODI' => ['required', 'integer', 'exists:fakultas,id'],
+            default => ['nullable'],
+        };
+
+        $prodiRules = match ($kategoriNama) {
+            'HIMA_PRODI' => [
+                'required',
+                'integer',
+                Rule::exists('prodis', 'id')->where('fakultas_id', $request->integer('fakultas_id')),
+            ],
+            default => ['nullable'],
+        };
+
+        $uniqueNomorUrut = Rule::unique('candidates', 'nomor_urut')
+            ->where('kategori_id', $request->integer('kategori_id'))
+            ->where('periode_id', $request->integer('periode_id'))
+            ->when(
+                $kategoriNama === 'BEM_FAKULTAS',
+                fn ($rule) => $rule->where('fakultas_id', $request->integer('fakultas_id'))
+            )
+            ->when(
+                $kategoriNama === 'HIMA_PRODI',
+                fn ($rule) => $rule->where('prodi_id', $request->integer('prodi_id'))
+            )
+            ->ignore($candidate);
+
+        $data = $request->validate([
             'kategori_id' => ['required', 'exists:kategoris,id'],
             'periode_id' => ['required', 'exists:periodes,id'],
+            'fakultas_id' => $fakultasRules,
+            'prodi_id' => $prodiRules,
             'nomor_urut' => [
                 'required',
                 'integer',
                 'min:1',
-                Rule::unique('candidates', 'nomor_urut')
-                    ->where('kategori_id', $request->integer('kategori_id'))
-                    ->where('periode_id', $request->integer('periode_id'))
-                    ->ignore($candidate),
+                $uniqueNomorUrut,
             ],
             'nama_paslon' => ['required', 'string', 'max:255'],
             'visi' => ['required', 'string'],
             'misi' => ['required', 'string'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        if (in_array($kategoriNama, ['PRESMA', 'DPM'], true)) {
+            $data['fakultas_id'] = null;
+            $data['prodi_id'] = null;
+        } elseif ($kategoriNama === 'BEM_FAKULTAS') {
+            $data['fakultas_id'] = (int) $data['fakultas_id'];
+            $data['prodi_id'] = null;
+        } elseif ($kategoriNama === 'HIMA_PRODI') {
+            $data['fakultas_id'] = (int) $data['fakultas_id'];
+            $data['prodi_id'] = (int) $data['prodi_id'];
+        }
+
+        return $data;
     }
 
     private function formOptions(Request $request): array
@@ -128,6 +179,8 @@ class CandidateController extends Controller
                 ->where('status', 'DRAFT')
                 ->orderByDesc('id')
                 ->get(['id', 'nama', 'status']),
+            'fakultas' => Fakultas::query()->orderBy('nama_fakultas')->get(['id', 'nama_fakultas']),
+            'prodis' => Prodi::query()->orderBy('nama_prodi')->get(['id', 'fakultas_id', 'nama_prodi']),
         ];
     }
 

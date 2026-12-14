@@ -409,3 +409,14 @@ Dokumen ini belum membuat migration dan belum mengubah kode aplikasi. Sebelum im
 - retention, backup immutable, dan pengelolaan kunci HMAC;
 - policy koreksi suara dan siapa yang boleh melakukan approval;
 - tabel enrolment DPT per periode.
+
+## Related Documents
+
+- [[02-Database]]
+- [[02.1-Migration-Analysis.md]]
+- [[06-Database-Design]]
+- [[10-Security-Migration-Plan]]
+- [[16-DPT-Design]]
+- [[18-Identity-DPT-Architecture]]
+- [[00-Overview]]
+

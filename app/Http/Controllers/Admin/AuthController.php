@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\AdminLoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,31 +17,15 @@ class AuthController extends Controller
         return Inertia::render('Admin/Auth/Login');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(AdminLoginRequest $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
-            return back()
-                ->withErrors([
-                    'email' => 'Email atau password admin tidak valid.',
-                ])
-                ->onlyInput('email');
+        if (Auth::guard('voter')->check()) {
+            Auth::guard('voter')->logout();
         }
+
+        $request->authenticate();
 
         $request->session()->regenerate();
-
-        $user = Auth::guard('web')->user();
-        /** @var \App\Models\User $user */
-        $role = $user->effectiveRoleName();
-
-        if (! in_array($role, ['super_admin', 'admin_kpu', 'bawaslu', 'saksi'], true)) {
-            Auth::guard('web')->logout();
-            abort(403);
-        }
 
         return to_route('admin.dashboard');
     }

@@ -289,3 +289,15 @@ Tahap selanjutnya:
 - Analisis migration Laravel.
 - Membuat ERD.
 - Mendesain database versi baru E-Coblos.
+
+## Related Documents
+
+- [[02.1-Migration-Analysis.md]]
+- [[06-Database-Design]]
+- [[07-Seed-Data]]
+- [[09-Security-ERD]]
+- [[10-Security-Migration-Plan]]
+- [[16-DPT-Design]]
+- [[18-Identity-DPT-Architecture]]
+- [[00-Overview]]
+

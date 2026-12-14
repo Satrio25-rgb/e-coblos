@@ -159,3 +159,13 @@ Test audit terfokus lulus. Test suite penuh tetap harus dibaca bersama test aute
 - Audit controller periode belum ada karena route/controller manajemen periode belum tersedia pada codebase saat ini; perubahan model `Periode` tetap diaudit.
 - Audit tidak menggantikan approval workflow, period lock, policy, atau permission middleware.
 - Snapshot tidak boleh diperluas dengan data voter atau payload ballot.
+
+## Related Documents
+
+- [[11-RBAC-Implementation]]
+- [[15-Pemira-Flow-Audit]]
+- [[17-Voting-Security-Audit]]
+- [[20-Result-Management-Monitoring]]
+- [[28-Pemira-Management-Super-Admin]]
+- [[00-Overview]]
+

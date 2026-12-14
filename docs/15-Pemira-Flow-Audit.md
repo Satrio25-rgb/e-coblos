@@ -58,3 +58,16 @@ Dashboard monitoring dan Result Management kini memilih periode secara eksplisit
 1. Terapkan scope assignment yang sama pada endpoint laporan/export saat modul tersebut ditambahkan.
 2. Lengkapi approval workflow dan kebijakan perubahan DPT untuk periode non-DRAFT.
 3. Hapus atau isolasi controller legacy setelah test jalur aktif lengkap.
+
+## Related Documents
+
+- [[03-System-Flow.md]]
+- [[05-User-Flow]]
+- [[13-Authentication-Architecture]]
+- [[16-DPT-Design]]
+- [[17-Voting-Security-Audit]]
+- [[18-Identity-DPT-Architecture]]
+- [[20-Result-Management-Monitoring]]
+- [[28-Pemira-Management-Super-Admin]]
+- [[00-Overview]]
+

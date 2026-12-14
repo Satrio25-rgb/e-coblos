@@ -12,22 +12,41 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class UserManagementController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $search = trim((string) $request->query('search', ''));
+        $role = (string) $request->query('role', 'all');
+
+        $voters = Voter::query()
+            ->with(['prodi:id,nama_prodi', 'adminAccount:id,voter_id,role,role_id,email']);
+
+        if ($search !== '') {
+            $voters->where(function ($query) use ($search) {
+                $query->where('nama', 'like', "%{$search}%")
+                    ->orWhere('nim', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($role !== '' && $role !== 'all') {
+            $voters->whereHas('adminAccount', fn ($query) => $query->where('role', $role));
+        }
+
         return Inertia::render('Admin/Users/Index', [
-            'voters' => Voter::query()
-                ->with(['prodi:id,nama_prodi', 'adminAccount:id,voter_id,role,email'])
+            'voters' => $voters
                 ->orderBy('nama')
                 ->paginate(10)
                 ->withQueryString(),
             'prodis' => Prodi::query()
                 ->orderBy('nama_prodi')
                 ->get(['id', 'nama_prodi']),
+            'filters' => $request->only('search', 'role'),
         ]);
     }
 
@@ -38,16 +57,36 @@ class UserManagementController extends Controller
             'nama' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:voters,email', 'unique:users,email'],
             'prodi_id' => ['required', 'exists:prodis,id'],
+            'role' => ['required', Rule::in(['admin_kpu', 'saksi', 'bawaslu']), 'exists:roles,name'],
         ]);
 
-        Voter::create([
-            ...$data,
-            'password' => Hash::make($data['nim']),
-            'is_active' => true,
-        ]);
+        $role = Role::query()->where('name', $data['role'])->firstOrFail();
+
+        DB::transaction(function () use ($data, $role): void {
+            $voter = Voter::create([
+                'nim' => $data['nim'],
+                'nama' => $data['nama'],
+                'email' => $data['email'],
+                'prodi_id' => $data['prodi_id'],
+                'password' => Hash::make($data['nim']),
+                'is_active' => true,
+            ]);
+
+            $account = User::create([
+                'voter_id' => $voter->id,
+                'name' => $voter->nama,
+                'email' => $voter->email,
+                'password' => Hash::make($voter->nim),
+                'role' => $role->name,
+                'role_id' => $role->id,
+            ]);
+
+            $voter->user()->associate($account);
+            $voter->save();
+        });
 
         return to_route('admin.users.index')
-            ->with('success', 'Voter berhasil ditambahkan. Password awalnya adalah NIM voter.');
+            ->with('success', 'Pengguna berhasil ditambahkan sebagai panitia. Password awalnya adalah NIM pengguna.');
     }
 
     public function updateRole(Request $request, Voter $voter): RedirectResponse

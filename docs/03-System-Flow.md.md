@@ -400,3 +400,14 @@ Tahap berikutnya:
 - Membuat System Architecture.
 - Membuat ERD visual.
 - Menentukan desain rebuild E-Coblos.
+
+## Related Documents
+
+- [[01-Requirement]]
+- [[04-System-Architecture]]
+- [[05-User-Flow]]
+- [[15-Pemira-Flow-Audit]]
+- [[17-Voting-Security-Audit]]
+- [[20-Result-Management-Monitoring]]
+- [[00-Overview]]
+
