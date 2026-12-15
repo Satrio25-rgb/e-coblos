@@ -1,89 +1,91 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# E-Coblos UNUSIDA — Sistem Pemilihan Raya (Pemira) Elektronik
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?style=flat-square&logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-10-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Inertia.js](https://img.shields.io/badge/Inertia.js-1.0-9553E9?style=flat-square)
+![MySQL](https://img.shields.io/badge/MySQL-InnoDB-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-65%20Passed%20(413%20Assertions)-2EA44F?style=flat-square)
 
-## About Laravel
+**E-Coblos UNUSIDA** adalah sistem informasi pemungutan suara elektronik (*e-voting*) berbasis web untuk pelaksanaan **Pemilihan Raya Mahasiswa (Pemira)** di lingkungan **Universitas Nahdlatul Ulama Sidoarjo (UNUSIDA)**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+> **Catatan Akademik:** Proyek ini dikembangkan untuk memenuhi tugas proyek mata kuliah **Rekayasa Perangkat Lunak (RPL)** pada Program Studi **Informatika — UNUSIDA**, sekaligus sebagai dokumentasi perancangan perangkat lunak dan portofolio *live demo*. Repositori ini tidak ditujukan sebagai paket distribusi publik untuk diunduh atau diinstal pihak luar.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Informasi Proyek | Keterangan |
+| :--- | :--- |
+| **Nama Mahasiswa** | M. Satrio Rohmatullah |
+| **NIM** | 23424028 |
+| **Program Studi** | Informatika — Universitas Nahdlatul Ulama Sidoarjo (UNUSIDA) |
+| **Mata Kuliah** | Rekayasa Perangkat Lunak (RPL) |
+| **Tumpukan Teknologi** | PHP 8.5, Laravel 10, React 18, Inertia.js, Tailwind CSS, MySQL (InnoDB) |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fitur Utama Sistem
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+* **Pemungutan Suara Multi-Tingkat (*Multi-Level Ballot*):** Mendukung 4 kategori kontestasi dalam satu sesi pemilihan sesuai cakupan akademik pemilih:
+  1. **PRESMA** (Presiden & Wakil Presiden Mahasiswa — Tingkat Universitas)
+  2. **DPM** (Dewan Perwakilan Mahasiswa — Tingkat Universitas)
+  3. **BEM Fakultas** (5 Fakultas: FILKOM, FT, FE, FKIP, FAI)
+  4. **HIMA Program Studi** (12 Program Studi)
+* **Manajemen Siklus Periode Satu Arah:** Pengendalian tahapan pemilihan berurutan (`DRAFT → OPEN → CLOSE → FINALIZE → PUBLISHED`) dengan pembatasan hanya satu periode aktif (`OPEN`) dan penguncian otomatis data kandidat serta DPT setelah tahap `DRAFT` berakhir (*Period Lock*).
+* **Manajemen DPT Terisolasi per Periode:** Impor massal Daftar Pemilih Tetap (DPT) berbasis CSV dengan validasi struktur kolom, pratinjau data, dan isolasi kelayakan pemilih per periode (`voter_periods`).
+* **Kontrol Akses Berbasis Peran (RBAC):** Pemisahan wewenang penyelenggara dan pengawas ke dalam 4 peran (`super_admin`, `admin_kpu`, `bawaslu`, `saksi`) beserta penugasan spesifik per periode.
+* **Monitoring Real-Time & Publikasi Hasil:** Pemantauan tingkat kehadiran (*turnout*) pemilih secara *real-time* tanpa membuka perolehan suara kandidat sebelum status `FINALIZE`, ekspor rekapitulasi CSV agregat, serta halaman hasil publik (`/hasil`) saat berstatus `PUBLISHED`.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Arsitektur Keamanan & Integritas Data
 
-## Laravel Sponsors
+1. **Isolasi *Secret Ballot* (Kerahasiaan Suara):**
+   Tabel `votes` hanya menyimpan `candidate_id`, `periode_id`, `kategori_id`, dan `created_at` tanpa kolom `voter_id` maupun `nim`, serta terpisah dari tabel `voter_participations`. Secara struktural, pilihan individu tidak dapat ditelusuri kembali ke identitas mahasiswa.
+2. **Pencegahan *Double Voting* & *Race Condition*:**
+   Proses pengiriman suara dijalankan di dalam transaksi atomik database (`DB::transaction`) pada *storage engine* InnoDB dengan penguncian baris (`lockForUpdate()`) dan *Unique Composite Index* pada `(voter_id, periode_id, kategori_id)` di tabel `voter_participations`.
+3. **Autentikasi *Dual-Guard* & Proteksi Integritas DPT:**
+   Sesi pemilih mahasiswa (`guard: voter` menggunakan NIM) dipisahkan sepenuhnya dari sesi penyelenggara (`guard: web` menggunakan email). Registrasi publik dan penghapusan akun mandiri (`DELETE /profile`) dinonaktifkan untuk menjaga konsistensi data DPT dan angka partisipasi, sementara *foreign key* pada tabel `votes` menerapkan `restrictOnDelete()`.
+4. **Jejak Audit Otomatis (*Audit Trail*):**
+   Setiap perubahan siklus periode, pengelolaan kandidat, impor DPT, serta aktivitas administratif panitia dicatat ke dalam tabel `audit_logs` untuk diawasi oleh Saksi dan Bawaslu.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## Desain Basis Data & Dokumentasi RPL
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Skema basis data final (`e_coblos_v2`) terdiri dari **19 tabel inti** yang dikelompokkan ke dalam **7 domain fungsional** (Master Akademik, Identitas & DPT, Kontestasi & Kandidat, Voting & Secret Ballot, Inti Periode & Operasional, Penyelenggara & RBAC, serta Audit & Approval).
 
-## Contributing
+![Entity Relationship Diagram E-Coblos v2](docs/erd-e-coblos-crowfoot.jpg)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Dokumentasi lengkap tahapan Rekayasa Perangkat Lunak (analisis kebutuhan, arsitektur sistem, desain keamanan, RBAC, alur voting, dan desain antarmuka) tersedia pada direktori [`docs/`](docs/):
 
-## Code of Conduct
+* [`docs/00-Overview.md`](docs/00-Overview.md) — Gambaran umum sistem dan ruang lingkup proyek
+* [`docs/01-Requirement.md`](docs/01-Requirement.md) — Analisis kebutuhan fungsional dan non-fungsional
+* [`docs/04-System-Architecture.md`](docs/04-System-Architecture.md) — Arsitektur aplikasi Laravel + Inertia React
+* [`docs/06-Database-Design.md`](docs/06-Database-Design.md) — Rancangan skema basis data dan kardinalitas relasi
+* [`docs/08-Security-Design.md`](docs/08-Security-Design.md) & [`docs/17-Voting-Security-Audit.md`](docs/17-Voting-Security-Audit.md) — Desain keamanan *Secret Ballot* dan audit integritas voting
+* [`docs/11-RBAC-Implementation.md`](docs/11-RBAC-Implementation.md) — Implementasi *Role-Based Access Control*
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Hasil Pengujian Otomatis (*Automated Testing*)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Seluruh alur bisnis inti dan batasan keamanan telah diverifikasi menggunakan PHPUnit dengan hasil **65 test lulus (413 assertions, 0 gagal)**:
 
-## License
+* Autentikasi *Dual-Guard* (`voter` vs `web`), pembatasan percobaan login (*rate limiting*), dan penonaktifan registrasi serta hapus akun mandiri.
+* Validasi siklus hidup periode (`DRAFT` hingga `PUBLISHED`) dan penguncian perubahan kandidat/DPT saat periode berjalan.
+* Validasi impor DPT CSV dan pembatasan hak akses berdasarkan peran (`super_admin`, `admin_kpu`, `bawaslu`, `saksi`).
+* Isolasi *Secret Ballot*, kesesuaian cakupan surat suara fakultas/prodi, dan penolakan *double voting*.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
 
-## Project Documentation
+## Live Demo & Kredensial Uji Coba
 
-The E-Coblos project documentation is organized in the Obsidian vault. Start with [[00-Overview]] for the project map and current implementation notes.
+* **URL Live Demo:** *(Akan diperbarui setelah deployment VPS aktif)*
+* **Dataset Simulasi:** 5 Fakultas, 12 Program Studi, 120 Pemilih Tetap (DPT), 16 Akun Penyelenggara/Pengawas, dan 38 Pasangan Calon.
 
-### Available documentation
-
-- [[01-Requirement]]
-- [[02-Database]] and [[06-Database-Design]]
-- [[04-System-Architecture]] and [[05-User-Flow]]
-- [[08-Security-Design]], [[11-RBAC-Implementation]], and [[13-Authentication-Architecture]]
-- [[20-Result-Management-Monitoring]]
-- [[21-UI-Architecture]] and [[29-Design-System-Standardization]]
-- [[99-Notes/Documentation-Linking-Log]]
-
-> TODO: Project Context, Planning, SDLC, Business Analysis, PRD, Testing, and Deployment documents are not present yet, so no links are created for them.
-
-## Related Documents
-
-- [[00-Overview]]
-- [[01-Requirement]]
-- [[04-System-Architecture]]
-- [[21-UI-Architecture]]
+| Peran Pengguna | Halaman Login | Kredensial Akun Demo | Password | Hak Akses / Cakupan Surat Suara |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pemilih (Informatika — FILKOM)** | `/login` | NIM: `2601001` | `pemira2026` | Presma, DPM, BEM FILKOM, HIMA Informatika |
+| **Pemilih (Manajemen — FE)** | `/login` | NIM: `2607004` | `pemira2026` | Presma, DPM, BEM FE, HIMA Manajemen |
+| **Pemilih (PGMI — FAI)** | `/login` | NIM: `2611003` | `pemira2026` | Presma, DPM, BEM FAI, HIMA PGMI |
+| **Ketua KPU (`admin_kpu`)** | `/admin/login` | `maya.2601010@mhs.unusida.ac.id` | `password123` | Kelola DPT, Kandidat, Monitoring Turnout, Ekspor CSV |
+| **Ketua Bawaslu (`bawaslu`)** | `/admin/login` | `rini.2602010@mhs.unusida.ac.id` | `password123` | Monitoring partisipasi & Audit Log (*read-only*) |
+| **Saksi Paslon (`saksi`)** | `/admin/login` | `riska.2603010@mhs.unusida.ac.id` | `password123` | Pengawasan rekapitulasi suara & Audit Log |
